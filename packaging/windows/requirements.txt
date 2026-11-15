@@ -1,0 +1,15 @@
+# What the Linux executable is built from, pinned to the versions the tests run on. PySide6_Essentials only: the
+# Addons and WebEngine wheels hold nothing the program loads.
+numpy==2.5.4
+scipy==1.18.1
+# the decoder's CSV reader; no pandas
+pyarrow==26.0.1
+PySide6_Essentials==6.12.0
+shiboken6==6.12.0
+pyqtgraph==0.14.0
+# (scikit-learn is pidscope-engine's, which comes built from pidscope-ml's release)
+pyinstaller==6.22.3
+pyinstaller-hooks-contrib==2026.9
+altgraph==0.17.5
+packaging==26.3
+setuptools==84.2.1
