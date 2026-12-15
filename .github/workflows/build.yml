@@ -25,8 +25,8 @@ jobs:
   test:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.14'
       - name: Qt's libraries
@@ -49,14 +49,14 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Engine
         env:
           GH_TOKEN: ${{ secrets.ENGINE_TOKEN }}
           ENGINE_RELEASE: ${{ inputs.engine }}
         run: sh .github/engine.sh pidscope-ml-linux-x86_64.tar.gz
       - run: sh tools/build_exe_linux.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: pidscope-linux
           path: dist/pidscope
@@ -67,14 +67,14 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Engine
         env:
           GH_TOKEN: ${{ secrets.ENGINE_TOKEN }}
           ENGINE_RELEASE: ${{ inputs.engine }}
         run: sh .github/engine.sh pidscope-ml-windows-x86_64.zip
       - run: sh tools/build_exe_windows.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: pidscope-windows
           path: dist/pidscope-windows.zip
@@ -87,7 +87,7 @@ jobs:
     env:
       PYTHON: /Library/Frameworks/Python.framework/Versions/3.13/bin/python3.13
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: python.org's Python 3.13 (universal2)
         run: |
           curl -fsSLo "$RUNNER_TEMP/python.pkg" https://www.python.org/ftp/python/3.13.7/python-3.13.7-macos11.pkg
@@ -105,7 +105,7 @@ jobs:
           vtool -show-build dist/pidscope-macos/_internal/bin/blackbox_decode | grep -E 'architecture|minos'
           E=dist/pidscope-macos/pidscope-engine/pidscope-engine
           if [ -x "$E" ]; then arch -arm64 "$E" version; fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: pidscope-macos
           path: dist/pidscope-macos.zip
@@ -119,8 +119,8 @@ jobs:
       contents: write
     steps:
       # first: checkout cleans its folder
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           path: out
           merge-multiple: true
