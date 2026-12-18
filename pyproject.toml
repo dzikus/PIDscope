@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pidscope"
-version = "26.12.1"
+version = "26.12.2"
 description = "Blackbox log analyser, filter advisor and autotune for FPV quads"
 license = "GPL-3.0-only"
 requires-python = ">=3.11"
