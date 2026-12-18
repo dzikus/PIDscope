@@ -16,7 +16,8 @@ RUN dpkg --add-architecture i386 && apt-get update && apt-get install -y --no-in
     apt-get update && apt-get install -y --install-recommends winehq-stable && \
     rm -rf /var/lib/apt/lists/*
 
-ARG BF_BLACKBOX_REV=f832acf9cd9dbe5ad8220de1a5f4eb4021523d72
+# the same revision as packaging/linux/Dockerfile (the flight-mode and disarm events read)
+ARG BF_BLACKBOX_REV=1ceaf145fdbb279e44936747210e4f94a716730f
 ARG INAV_BLACKBOX_REV=v9.0.0
 # LTO_FLAGS=-O2: Betaflight's Makefile compiles at -O0 otherwise (packaging/linux/Dockerfile says more)
 RUN mkdir -p /opt/decoders && \
