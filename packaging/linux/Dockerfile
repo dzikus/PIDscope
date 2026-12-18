@@ -13,7 +13,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libxcb-shape0 libxcb-xinerama0 libxcb-xkb1 libwayland-client0 libwayland-cursor0 libwayland-egl1 \
     && rm -rf /var/lib/apt/lists/*
 
-ARG BF_BLACKBOX_REV=f832acf9cd9dbe5ad8220de1a5f4eb4021523d72
+# 1ceaf145 reads the values of the flight-mode and disarm events: before 6c4303ad the frames after each one were lost
+# until the next I frame
+ARG BF_BLACKBOX_REV=1ceaf145fdbb279e44936747210e4f94a716730f
 ARG INAV_BLACKBOX_REV=v9.0.0
 # Betaflight's Makefile says DEBUG = GDB and compiles at -O0 (INAV's builds at -O3): LTO_FLAGS=-O2 is where its
 # optimisation level goes. The decoder is most of opening a log, and 1.5 times faster so (a 22 MB log 7.1 -> 4.8 s),
