@@ -80,12 +80,12 @@ jobs:
           path: dist/pidscope-windows.zip
           if-no-files-found: error
 
-  # the Windows program as a Microsoft Store package, installed and run here once; an artifact, not in the release:
-  # it goes to Partner Center, which signs it. Not for an rc tag: a Store version is four numbers
   msix:
     needs: windows
     if: ${{ !contains(github.ref_name, '-') }}
     runs-on: windows-latest
+    env:
+      STORE: ${{ secrets.SELLER_ID != '' }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
@@ -103,6 +103,21 @@ jobs:
           name: pidscope-msix
           path: dist/pidscope.msix
           if-no-files-found: error
+      - name: Microsoft Store CLI
+        if: startsWith(github.ref, 'refs/tags/') && env.STORE == 'true'
+        uses: microsoft/microsoft-store-apppublisher@v1.1
+      - name: Microsoft Store
+        if: startsWith(github.ref, 'refs/tags/') && env.STORE == 'true'
+        env:
+          TENANT_ID: ${{ secrets.AZURE_AD_TENANT_ID }}
+          SELLER_ID: ${{ secrets.SELLER_ID }}
+          CLIENT_ID: ${{ secrets.AZURE_AD_APPLICATION_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.AZURE_AD_APPLICATION_SECRET }}
+        run: |
+          msstore reconfigure --tenantId $env:TENANT_ID --sellerId $env:SELLER_ID --clientId $env:CLIENT_ID --clientSecret $env:CLIENT_SECRET
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          msstore publish dist\pidscope.msix -id 9P4XG5CCKBF4
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
   macos:
     needs: test
