@@ -123,3 +123,40 @@ def test_no_plot_goes_past_the_view_it_was_drawn_with(app):
     w.pool.waitForDone(60000)
     app.processEvents()
     w.close()
+
+
+def test_the_log_tabs_wheel_zooms_the_time_alone(app):
+    # the plot under the mouse zoomed its Y with the time, the others the time alone; their Y is the box's range
+    import numpy as np
+    from pidscope.gui.log_tab import LogTab
+
+    t = LogTab()
+    t.resize(1400, 900)
+    t.show()
+    t.set_flight(chirp_flight())
+    app.processEvents()
+    ys = [list(p.vb.viewRange()[1]) for p in t.plots]
+    for k in range(len(t.plots)):
+        _wheel(app, t.glw, t.plots[k].vb, 2)
+        assert np.allclose([p.vb.viewRange()[1] for p in t.plots], ys), k
+    t.close()
+
+
+def test_the_log_tab_zooms_out_to_the_whole_flight_over_any_plot(app):
+    # zoomed in over another plot, the roll plot's wheel went no further out than that zoom: the window had to show
+    # another flight and this one again to see the take-off
+    from pidscope.gui.log_tab import LogTab
+
+    t = LogTab()
+    t.resize(1400, 900)
+    t.show()
+    t.set_flight(chirp_flight())
+    app.processEvents()
+    x0, x1 = t.plots[0].vb.viewRange()[0]
+    _wheel(app, t.glw, t.plots[1].vb, 4)
+    assert t.plots[0].vb.viewRange()[0][1] - t.plots[0].vb.viewRange()[0][0] < 0.9 * (x1 - x0)
+    _wheel(app, t.glw, t.plots[0].vb, -20)
+    a, b = t.plots[0].vb.viewRange()[0]
+    tol = 0.02 * (x1 - x0)
+    assert a <= x0 + tol and b >= x1 - tol, ((a, b), (x0, x1))
+    t.close()

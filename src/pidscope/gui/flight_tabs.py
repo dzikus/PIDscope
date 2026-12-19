@@ -175,13 +175,29 @@ def _thin_while_moving(vb):
     st['timer'].start()
 
 
-def set_up_view(view):
+def _data_span(vb, ax):
+    """The lines' whole span on one axis: from their data, since a plot clipped to its view bounds them by the part
+    in view (zoomed in, the Log tab's time went out no further than the trim window)."""
+    lo, hi = np.inf, -np.inf
+    for item in vb.addedItems:
+        if isinstance(item, pg.PlotDataItem) and item.xData is not None:
+            d = np.asarray(item.xData if ax == 0 else item.yData, float)
+            d = d[np.isfinite(d)]
+            if d.size:
+                lo, hi = min(lo, d.min()), max(hi, d.max())
+    if lo <= hi:
+        return lo, hi
+    b = vb.childrenBounds()[ax]
+    return b if b is not None and np.all(np.isfinite(b)) else None
+
+
+def set_up_view(view, wide=(False, False)):
     """Every plot's rules (a plot item or a bare view box):
     - a line draws no more points than the pixels can show, each pixel column's highest and lowest kept, and only
       the part in view (the Motors tab's spectra had 118 000 points each on 1300 px: 1.3 s a paint);
     - the mouse zooms in and moves about, but no further than the view drawn: wheeled out or dragged, a plot slid
-      off the screen or shrank to a dot. An axis linked to another plot's (the Log tab's time) may be drawn zoomed
-      in, so it may go as wide as its data;
+      off the screen or shrank to a dot. An axis linked to another plot's, or one other plots link to (wide: the
+      Log tab's time), may be zoomed in from another plot, so it may go as wide as its data;
     - while the mouse moves it, the lines are drawn thin (_thin_while_moving)."""
     if isinstance(view, pg.PlotItem):
         view.setDownsampling(auto=True, mode='peak')
@@ -197,13 +213,13 @@ def set_up_view(view):
     def kept(handler):
         def run(ev, axis=None):
             before = [list(r) for r in vb.viewRange()]
-            data = vb.childrenBounds()
             for ax in (0, 1):
                 if home[ax] is None or left[ax] is None or not np.allclose(before[ax], left[ax]):
                     home[ax] = list(before[ax])
                     fits[ax] = bool(vb.state['autoRange'][ax])
-                    if vb.linkedView(ax) is not None and data[ax] is not None and np.all(np.isfinite(data[ax])):
-                        home[ax] = [min(before[ax][0], data[ax][0]), max(before[ax][1], data[ax][1])]
+                    data = _data_span(vb, ax) if vb.linkedView(ax) is not None or wide[ax] else None
+                    if data is not None:
+                        home[ax] = [min(before[ax][0], data[0]), max(before[ax][1], data[1])]
             _thin_while_moving(vb)
             handler(ev, axis=axis)
             (x0, x1), (y0, y1) = vb.viewRange()

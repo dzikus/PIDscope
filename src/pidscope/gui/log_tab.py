@@ -120,7 +120,10 @@ class LogTab(QWidget):
                 p.getAxis('right').setPen(pg.mkPen(None))
             if self.plots:
                 p.setXLink(self.plots[0])
-            set_up_view(p)
+            # the time is every plot's: zoomed in over one, the roll plot (the one the others follow) went no
+            # further out than that zoom. The Y is the box's range: the plot under the mouse zoomed it, the others not
+            set_up_view(p, wide=(True, False))
+            p.setMouseEnabled(x=True, y=False)
             # in the layout for good: taken out and put back (to hide an axis), every plot collapsed into a corner
             self.glw.addItem(p, row=i, col=0)
             self.plots.append(p)
@@ -133,6 +136,7 @@ class LogTab(QWidget):
         mp.getAxis('right').setLabel('RPM (Hz)')
         self.rpm_vb.setXLink(mp)
         set_up_view(self.rpm_vb)
+        self.rpm_vb.setMouseEnabled(x=True, y=False)
         mp.vb.sigResized.connect(lambda *_: self.rpm_vb.setGeometry(mp.vb.sceneBoundingRect()))
         self._layout_plots()
         lay_w = QWidget()
