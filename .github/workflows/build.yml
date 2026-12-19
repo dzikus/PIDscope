@@ -80,6 +80,30 @@ jobs:
           path: dist/pidscope-windows.zip
           if-no-files-found: error
 
+  # the Windows program as a Microsoft Store package, installed and run here once; an artifact, not in the release:
+  # it goes to Partner Center, which signs it. Not for an rc tag: a Store version is four numbers
+  msix:
+    needs: windows
+    if: ${{ !contains(github.ref_name, '-') }}
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: pidscope-windows
+          path: dist
+      - name: Package
+        run: |
+          Expand-Archive dist\pidscope-windows.zip dist
+          $v = (Select-String -Path src\pidscope\__init__.py -Pattern '__version__ = "(.+)"').Matches[0].Groups[1].Value
+          tools\build_msix.ps1 -Version $v
+      - run: tools\check_msix.ps1
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pidscope-msix
+          path: dist/pidscope.msix
+          if-no-files-found: error
+
   macos:
     needs: test
     if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Microsoft Store package of the Windows program (tools/build_msix.ps1 puts it beside pidscope.exe and fills
+     in the version). The identity is the one Partner Center gave the name PIDscope (Store ID 9P4XG5CCKBF4); the
+     Store signs the package itself. Full trust: pidscope.exe is the ordinary PyInstaller program, which runs the
+     decoders and pidscope-engine beside it. The alias lets `pidscope analyze` run from a console. -->
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+         xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+         xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
+         xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+         xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+         IgnorableNamespaces="uap uap3 desktop rescap">
+  <Identity Name="GrzegorzSterniczuk.PIDscope" Publisher="CN=FE4A9E79-ED40-4E8A-AB94-7D6673637C35" Version="@VERSION@"
+            ProcessorArchitecture="x64"/>
+  <Properties>
+    <DisplayName>PIDscope</DisplayName>
+    <PublisherDisplayName>Grzegorz Sterniczuk</PublisherDisplayName>
+    <Logo>assets\StoreLogo.png</Logo>
+  </Properties>
+  <Dependencies>
+    <!-- Qt 6 runs on Windows 10 1809 and later -->
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0"/>
+  </Dependencies>
+  <Resources>
+    <Resource Language="en-us"/>
+  </Resources>
+  <Applications>
+    <Application Id="PIDscope" Executable="pidscope.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="PIDscope" Description="Blackbox flight log analyzer for FPV drones"
+                          BackgroundColor="transparent" Square150x150Logo="assets\Square150x150Logo.png"
+                          Square44x44Logo="assets\Square44x44Logo.png"/>
+      <Extensions>
+        <uap3:Extension Category="windows.appExecutionAlias" Executable="pidscope.exe"
+                        EntryPoint="Windows.FullTrustApplication">
+          <uap3:AppExecutionAlias>
+            <desktop:ExecutionAlias Alias="pidscope.exe"/>
+          </uap3:AppExecutionAlias>
+        </uap3:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust"/>
+  </Capabilities>
+</Package>
