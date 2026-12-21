@@ -182,6 +182,9 @@ def _data_span(vb, ax):
     for item in vb.addedItems:
         if isinstance(item, pg.PlotDataItem) and item.xData is not None:
             d = np.asarray(item.xData if ax == 0 else item.yData, float)
+            if item.opts['logMode'][ax]:
+                with np.errstate(divide='ignore', invalid='ignore'):
+                    d = np.log10(d)
             d = d[np.isfinite(d)]
             if d.size:
                 lo, hi = min(lo, d.min()), max(hi, d.max())

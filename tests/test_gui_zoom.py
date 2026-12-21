@@ -142,6 +142,36 @@ def test_the_log_tabs_wheel_zooms_the_time_alone(app):
     t.close()
 
 
+def test_the_chirp_tabs_frequency_zooms_out_no_further_than_its_data(app):
+    import numpy as np
+    from pidscope.gui.main_window import MainWindow
+
+    w = MainWindow()
+    w.resize(1600, 1000)
+    w.show()
+    w._loaded('btfl_001.bbl', [chirp_flight()])
+    i = next(k for k in range(w.tabs.count()) if w.tabs.tabText(k) == 'Chirp')
+    w.tabs.setCurrentIndex(i)
+    page = w.tabs.widget(i)
+    page._run(wait=True)
+    app.processEvents()
+    plots = (page.mag, page.ph, page.coh)
+    xs = np.concatenate([np.asarray(it.xData, float) for p in plots for it in p.getPlotItem().vb.addedItems
+                         if isinstance(it, pg.PlotDataItem) and it.xData is not None])
+    xs = np.log10(xs[xs > 0])
+    x0, x1 = page.mag.getPlotItem().vb.viewRange()[0]
+    lo, hi = min(x0, xs.min()), max(x1, xs.max())
+    tol = 0.02 * (hi - lo)
+    for p in plots:
+        vb = p.getPlotItem().vb
+        _wheel(app, p, vb, -20)
+        a, b = vb.viewRange()[0]
+        assert a >= lo - tol and b <= hi + tol, (p is page.mag, p is page.ph, (a, b), (lo, hi))
+    w.pool.waitForDone(60000)
+    app.processEvents()
+    w.close()
+
+
 def test_the_log_tab_zooms_out_to_the_whole_flight_over_any_plot(app):
     # zoomed in over another plot, the roll plot's wheel went no further out than that zoom: the window had to show
     # another flight and this one again to see the take-off
