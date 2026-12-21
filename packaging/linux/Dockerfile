@@ -2,7 +2,7 @@
 # standalone CPython from uv; the decoders compiled from the same revisions as the Octave AppImage's.
 #   tools/build_exe_linux.sh
 # 0.13.6: a uv that offers CPython 3.14.10
-FROM ghcr.io/astral-sh/uv:0.13.6 AS uv
+FROM ghcr.io/astral-sh/uv:0.14.0 AS uv
 
 FROM ubuntu:22.04
 ENV DEBIAN_FRONTEND=noninteractive
