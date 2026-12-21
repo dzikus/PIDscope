@@ -1,5 +1,6 @@
 """Every visual constant of the GUI, in one place (as PStheme in the Octave app)."""
 import os
+import sys
 
 FONT = 'Inter, Segoe UI, Noto Sans, sans-serif'
 FONT_PT = 10
@@ -193,8 +194,15 @@ def load_fonts():
 
 def apply(app, font_pt=FONT_PT):
     """The look for the whole application, not one window: the shipped font, Qt's own Fusion style (the same on every
-    desktop), the palette, the style sheet."""
+    desktop), the palette, the style sheet. On Windows the letters in their own shapes: fitted to the pixels, its
+    default, they are thin and narrow."""
     load_fonts()
     app.setStyle('Fusion')
     app.setPalette(palette())
     app.setStyleSheet(style(font_pt))
+    if sys.platform == 'win32':
+        from PySide6.QtGui import QFont
+
+        font = app.font()
+        font.setHintingPreference(QFont.PreferNoHinting)
+        app.setFont(font)
