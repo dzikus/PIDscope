@@ -1,0 +1,40 @@
+version: 2
+
+multi-ecosystem-groups:
+  deps:
+    schedule:
+      interval: weekly
+
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    patterns: ["*"]
+    multi-ecosystem-group: deps
+    cooldown:
+      default-days: 7
+  - package-ecosystem: docker
+    directory: /packaging/linux
+    patterns: ["*"]
+    multi-ecosystem-group: deps
+    cooldown:
+      default-days: 7
+    ignore:
+      - dependency-name: ubuntu
+  - package-ecosystem: docker
+    directory: /packaging/windows
+    patterns: ["*"]
+    multi-ecosystem-group: deps
+    cooldown:
+      default-days: 7
+  - package-ecosystem: pip
+    directory: /packaging/linux
+    patterns: ["*"]
+    multi-ecosystem-group: deps
+    cooldown:
+      default-days: 7
+  - package-ecosystem: pip
+    directory: /packaging/windows
+    patterns: ["*"]
+    multi-ecosystem-group: deps
+    cooldown:
+      default-days: 7
