@@ -1,6 +1,3 @@
-PIDscope rewritten in Python: a native program for Linux, Windows and macOS, without Octave or MATLAB. Please report
-what does not work in [Issues](https://github.com/dzikus/PIDscope/issues).
-
 The documentation, in English and Polish: **https://pidscope.sternicz.uk**
 
 | File | For |
