@@ -1,8 +1,9 @@
 # Changelog
 
-## 26.12.3
+## 26.12.4
 
 - Log tab: the mouse wheel zooms the time alone, on all four plots, and zooming out over any plot goes back to the whole flight.
+- Chirp tab: zooming out stops at the measured frequencies.
 - Windows: logs open much faster. A 30 MB log that took 18 to 24 s to analyse now takes 7 s.
 - Windows: the text has the same letter shapes and widths as on Linux.
 - Windows: PIDscope is in the [Microsoft Store](https://apps.microsoft.com/detail/9P4XG5CCKBF4), signed by Microsoft.
