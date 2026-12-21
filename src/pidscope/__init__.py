@@ -1,3 +1,3 @@
 """PIDscope: blackbox log analyser and autotune for FPV quads."""
 
-__version__ = "26.12.3"
+__version__ = "26.12.4"
