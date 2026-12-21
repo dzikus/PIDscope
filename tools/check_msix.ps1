@@ -29,7 +29,11 @@ try {
     & $alias -h
     if ($LASTEXITCODE) { throw "pidscope -h: exit $LASTEXITCODE" }
     $engine = Join-Path $pkg.InstallLocation 'pidscope-engine\pidscope-engine.exe'
-    if (Test-Path $engine) { "engine: $(& $engine version)" } else { 'engine: not in the package' }
+    if (Test-Path $engine) {
+        $e = Start-Process $engine version -NoNewWindow -Wait -PassThru -RedirectStandardOutput "$tmp\engine.txt"
+        if ($e.ExitCode) { throw "pidscope-engine version: exit $($e.ExitCode)" }
+        "engine: $(Get-Content -Raw "$tmp\engine.txt")"
+    } else { 'engine: not in the package' }
     # the window: Qt's plugins found inside the package, no crash in its first seconds
     $p = Start-Process $alias -PassThru
     Start-Sleep 20
