@@ -30,9 +30,15 @@ try {
     if ($LASTEXITCODE) { throw "pidscope -h: exit $LASTEXITCODE" }
     $engine = Join-Path $pkg.InstallLocation 'pidscope-engine\pidscope-engine.exe'
     if (Test-Path $engine) {
-        $e = Start-Process $engine version -NoNewWindow -Wait -PassThru -RedirectStandardOutput "$tmp\engine.txt"
-        if ($e.ExitCode) { throw "pidscope-engine version: exit $($e.ExitCode)" }
-        "engine: $(Get-Content -Raw "$tmp\engine.txt")"
+        $out = "$env:PUBLIC\pidscope-engine-$PID.txt"
+        $app = (Get-AppxPackageManifest $pkg).Package.Applications.Application.Id
+        Invoke-CommandInDesktopPackage -PackageFamilyName $pkg.PackageFamilyName -AppId $app -PreventBreakaway `
+            -Command cmd.exe -Args "/c `"`"$engine`" version > `"$out`" 2>&1`""
+        for ($i = 0; $i -lt 60 -and -not ((Test-Path $out) -and (Get-Item $out).Length); $i++) { Start-Sleep 1 }
+        $v = if (Test-Path $out) { "$(Get-Content -Raw $out)".Trim() }
+        Remove-Item -Force -ErrorAction SilentlyContinue $out
+        if ($v -notmatch 'advisor_version') { throw "pidscope-engine version: $v" }
+        "engine: $v"
     } else { 'engine: not in the package' }
     # the window: Qt's plugins found inside the package, no crash in its first seconds
     $p = Start-Process $alias -PassThru
