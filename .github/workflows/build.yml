@@ -170,7 +170,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           case "$GITHUB_REF_NAME" in *-*) pre=--prerelease ;; *) pre= ;; esac
+          sh tools/release_notes.sh "$GITHUB_REF_NAME" > notes.md
           cd out
           sha256sum pidscope pidscope-windows.zip pidscope-macos.zip > SHA256SUMS
           gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --draft $pre --title "PIDscope $GITHUB_REF_NAME" \
-            --notes-file ../.github/release-notes.md pidscope pidscope-windows.zip pidscope-macos.zip SHA256SUMS
+            --notes-file ../notes.md pidscope pidscope-windows.zip pidscope-macos.zip SHA256SUMS
