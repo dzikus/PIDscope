@@ -386,6 +386,22 @@ def test_the_header_names_every_firmware_gives_its_filters():
     assert off['rpm_harmonics'] == 0
 
 
+@pytest.mark.parametrize('version, gyro, dterm', [('4.1.7', 0, 0), ('4.2.11', 0, 5), ('4.3.2', 5, 5), ('4.4.3', 5, 5),
+                                                  ('4.5.1', 5, 5), ('2026.6.2', 5, 5)])
+def test_a_dynamic_lowpass_whose_curve_the_log_leaves_out(version, gyro, dterm):
+    # Betaflight up to 4.4 does not log the curve's expo: its default then (gyro.c, pid.c), 0 where the release has
+    # none. Read as 0 on 4.2-4.4, the D-term lowpass stood at its minimum and the phase margin came out 2-5 deg low
+    lpf1 = 'lowpass' if version < '4.3' else 'lpf1'
+    si = [('Firmware revision', f'Betaflight {version} (abc) STM32F7X2'),
+          (f'gyro_{lpf1}_dyn_hz', '250,500'), (f'dterm_{lpf1}_dyn_hz', '75,150')]
+    s = filtersim.settings_from_header(si)
+    assert (s['gyro_lpf1_expo'], s['dterm_lpf1_expo']) == (gyro, dterm)
+    if dterm:
+        assert filtersim.dyn_cutoff(0.32, 75, 150, s['dterm_lpf1_expo']) == pytest.approx(107.2, abs=0.1)
+    logged = filtersim.settings_from_header(si + [('dterm_lpf1_dyn_expo', '0')])
+    assert logged['dterm_lpf1_expo'] == 0, 'what the log says goes first'
+
+
 @pytest.mark.parametrize('kind', [1, 2, 3, 4])
 def test_a_dynamic_lowpass_on_a_logged_signal_follows_the_throttle(kind):
     # Betaflight moves the cutoff with the throttle it logs as setpoint[3] (0..1000): quantized to 1/100, at most
