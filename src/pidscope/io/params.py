@@ -1,5 +1,6 @@
 """Settings read off the log header (PSparseFilterParams, PSparsePIDGains). Values as entered in the firmware."""
 from ..octave import oround, str2double, strsplit
+from .header import firmware_version
 
 
 def _hval(si, key, default):
@@ -53,11 +54,13 @@ def filter_params(si):
         fp[f'gyro_notch2_{name}'] = v[1] if len(v) > 1 else 0
     # the dynamic LPF 1 (BF 4.1+, "min,max"; 4.3+ names first): its cutoff follows the throttle from min to max; min
     # 0 leaves the static one
-    for k in ('gyro', 'dterm'):
+    fw, *version = firmware_version(si)
+    for k, since in (('gyro', [4, 3]), ('dterm', [4, 2])):
         v = (_hlist(si, f'{k}_lpf1_dyn_hz', []) or _hlist(si, f'{k}_lowpass_dyn_hz', [])) + [0, 0]
         fp[f'{k}_lpf1_dyn_min_hz'], fp[f'{k}_lpf1_dyn_max_hz'] = v[0], v[1]
-        # the curve between them (4.3+; 4.1-4.2 log none and use dynThrottle, as an expo of 0 does)
-        fp[f'{k}_lpf1_dyn_expo'] = h(f'{k}_lpf1_dyn_expo', 0)
+        # the curve between them: dynThrottle's, as an expo of 0 has it, or one with an expo, 5 by default, which
+        # Betaflight logs from 4.5 on only
+        fp[f'{k}_lpf1_dyn_expo'] = h(f'{k}_lpf1_dyn_expo', 5 if fw == 'Betaflight' and version >= since else 0)
     lt = h('looptime', 0)
     fp['gyro_rate_hz'] = oround(1e6 / lt) if lt > 0 else 0
     denom = max(h('pid_process_denom', 1), 1)
