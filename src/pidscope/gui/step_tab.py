@@ -37,9 +37,8 @@ def compute(L, trim, smooth=1, ycorr=False, rmin=40, rmax=500):
         H, G = L.T[f'setpoint_{a}_'][sel], L.T[f'gyroADC_{a}_'][sel]
         S, t = step.step_response(H, G, L.lograte, ycorr, smooth, step.step_subsample(len(H), L.lograte), rmin, rmax)
         m = step.step_metrics(S, t)
-        with np.errstate(divide='ignore', invalid='ignore'):
-            xl = step.xcorr_latency(H, G, L.lograte) if len(H) else np.nan
-        out.append(dict(S=S, t=t[:S.shape[1]] if S.size else t, m=m, xcorr=xl, why=why))
+        out.append(dict(S=S, t=t[:S.shape[1]] if S.size else t, m=m, why=why,
+                        xcorr=step.steps_xcorr_latency(S, H, G, L.lograte)))
     return out
 
 
@@ -101,8 +100,9 @@ class StepCard(QFrame):
                 self.segs.setText(f'{n} segments' if n else NO_SAMPLE if why else NO_SETPOINT if no_setpoint else
                                   'no steps in the band')
             lat = r['xcorr'] if use_xcorr else m['latency']
-            nums = (f'{n} seg  ·  {lat:.1f} ms  ·  {m["peak"]:.2f} at {m["peakTime"]:.0f} ms'
-                    if m['mean'] is not None and np.isfinite(lat) else str(why) if why else f'{n} seg  ·  no step')
+            ms = f'{lat:.1f} ms' if np.isfinite(lat) else 'no latency'
+            nums = (f'{n} seg  ·  {ms}  ·  {m["peak"]:.2f} at {m["peakTime"]:.0f} ms'
+                    if m['mean'] is not None else str(why) if why else f'{n} seg  ·  no step')
             # the dot is the flight (the side bar names it): a name here would wrap and shift the plots
             self._rows.append(f'{pidf}  ·  {nums}')
             html_rows.append(f'<span style="color:{colour}">&#9679;</span>&nbsp; {pidf} &nbsp;·&nbsp; {nums}')
