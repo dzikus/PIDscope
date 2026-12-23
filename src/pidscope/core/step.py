@@ -86,6 +86,16 @@ def xcorr_latency(sp, gy, lograte):
         return float(np.float64(-lags[np.argmax(np.abs(c))]) / np.float64(lograte))
 
 
+def steps_xcorr_latency(S, sp, gy, lograte):
+    """xcorr_latency where the log has steps to measure it on (S: step_response's, two at least, as the half height
+    asks) and the lag lies within the step's 0..500 ms; NaN otherwise. In a hover the largest correlation lay
+    anywhere in the log, seconds away."""
+    if np.ndim(S) != 2 or np.shape(S)[0] < 2 or not len(sp):
+        return float('nan')
+    lag = xcorr_latency(sp, gy, lograte)
+    return lag if 0 <= lag <= DURATION_MS else float('nan')
+
+
 def step_subsample(n_samples, lograte):
     with np.errstate(divide='ignore', invalid='ignore'):
         dur = np.float64(n_samples) / (np.float64(lograte) * 1000)  # Octave: x/0 = Inf
@@ -158,7 +168,6 @@ def step_all(flight, trim=None):
         G = flight.T[f'gyroADC_{a}_'][sel]
         S, t = step_response(H, G, flight.lograte, False, 1, step_subsample(len(H), flight.lograte), min_rate, 500)
         m = step_metrics(S, t)
-        with np.errstate(divide='ignore', invalid='ignore'):
-            xl = xcorr_latency(H, G, flight.lograte) if len(H) else float('nan')  # / 0 kHz: +-Inf as Octave
-        out.append(dict(axis=name, nSeg=S.shape[0], t=t, xcorrLatency=xl, **m))
+        out.append(dict(axis=name, nSeg=S.shape[0], t=t,
+                        xcorrLatency=steps_xcorr_latency(S, H, G, flight.lograte), **m))
     return out

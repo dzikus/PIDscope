@@ -126,6 +126,27 @@ def test_xcorr_latency():
     assert step.xcorr_latency(gy, sp, lr) == -5.0
 
 
+def test_xcorr_latency_needs_steps_to_measure():
+    # a hover with a slow drift between setpoint and gyro: the largest correlation lay seconds away (9395 ms shown)
+    lr = 2.0
+    n = 40000
+    rng = np.random.default_rng(6)
+    sp = np.zeros(n)
+    sp[3000:3400] = 30
+    gy = rng.standard_normal(n)
+    gy[30000:30400] += 60
+    none = np.zeros((0, 1001))
+    assert abs(step.xcorr_latency(sp, gy, lr)) > 1000
+    assert np.isnan(step.steps_xcorr_latency(none, sp, gy, lr))
+    assert np.isnan(step.steps_xcorr_latency(np.ones((1, 1001)), sp, gy, lr)), 'one step gives no half height either'
+    # and with steps: a lag outside the step's 0..500 ms is no latency (a gyro ahead of its setpoint, 110 s behind it)
+    assert np.isnan(step.steps_xcorr_latency(np.ones((5, 1001)), sp, gy, lr))
+    sp = stick(20000, lr, seed=4)
+    late = np.r_[np.zeros(10), sp[:-10]]
+    assert step.steps_xcorr_latency(np.ones((5, 1001)), sp, late, lr) == 5.0
+    assert np.isnan(step.steps_xcorr_latency(np.ones((5, 1001)), late, sp, lr))
+
+
 def test_xcorr_latency_of_a_signal_with_nan():
     # a NaN anywhere makes the FFT correlation all NaN, whose argmax is the first lag: the same answer without
     # scipy's warning (a KISS log's step response)
