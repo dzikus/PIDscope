@@ -1,5 +1,13 @@
 # Changelog
 
+## 26.12.5
+
+- A double click on a plot shows it over the whole window. Another double click or Escape brings the window back.
+- The version is always in sight: in the side bar, under an enlarged plot and in the window's title.
+- Autotune: on logs from Betaflight 4.2 to 4.4 the phase margin came out 2° to 5° too low. It is right now.
+- Chirp tab: a log without a chirp no longer shows a response made from other debug data.
+- Step response: the xcorr latency stays empty when the flight has no steps to measure it on.
+
 ## 26.12.4
 
 - Log tab: the mouse wheel zooms the time alone, on all four plots, and zooming out over any plot goes back to the whole flight.
