@@ -113,6 +113,30 @@ def test_no_chirp_flown(linear):
     assert not id_.ok and 'chirp' in id_.msg.lower()
 
 
+@pytest.mark.parametrize('name', ['a gyro axis', 'motor Hz x10', 'an angle that wraps', 'counts of 0..10000'])
+def test_another_debug_mode_is_not_a_chirp(linear, name):
+    # any debug mode but CHIRP: 61 of 147 ordinary flights had an axis measured from it, plots and margins with it
+    n = len(linear['debug_0_'])
+    rng = np.random.default_rng(5)
+    walk = np.cumsum(rng.standard_normal(n))
+    other = {'a gyro axis': 900 * np.sin(2 * np.pi * 4 * np.arange(n) / FS) + 20 * rng.standard_normal(n),
+             'motor Hz x10': 2300 + 2 * walk,
+             'an angle that wraps': np.mod(40 * walk + 32768, 65536) - 32768,
+             'counts of 0..10000': np.where(np.arange(n) % 700 < 350, 5168, 10000)}[name]
+    T = dict(linear, debug_0_=np.round(other))
+    id_ = identify.identify_chirp(T, SI, FS, all_true(T), 0)
+    assert not id_.ok and 'no chirp' in id_.msg.lower() and id_.freq is None, id_.msg
+
+
+def test_a_chirp_logged_slowly_or_with_a_broken_frame_is_one():
+    # a 400 Hz sweep logged at 1 kHz moves over a third of a turn a frame at its top; a corrupt frame can hold anything
+    T = bfsweeps([20], 0.5, 400, 20)
+    raw = T['debug_0_'][::2].copy()
+    raw[len(raw) // 2] = -28971
+    assert windows.is_phase(raw)
+    assert not windows.is_phase(np.zeros(5000)) and not windows.is_phase(raw[:0])
+
+
 def test_tracking_without_pid_terms(linear):
     T = {k: v for k, v in linear.items() if not k.startswith('axis')}
     id_ = identify.identify_chirp(T, SI, FS, all_true(T), 0)

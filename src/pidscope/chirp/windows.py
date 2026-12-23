@@ -8,6 +8,8 @@ import numpy as np
 from ..octave import str2double
 
 MAX_GAP = 50
+TURN = 5000 * 2 * np.pi  # the phase as logged runs 0..31416
+RISING = 0.75  # of its steps: 0.999 and up in 24 chirp logs, 0.6 at most in 61 flights of other debug modes
 
 
 def _hnum(si, key):
@@ -15,6 +17,18 @@ def _hnum(si, key):
         if k.strip() == key:
             return str2double(v)
     return float('nan')
+
+
+def is_phase(sinarg_raw):
+    """Whether debug[0] holds a chirp's phase: it only rises, turn after turn, and stays within one. Asked of the
+    signal, not of debug_mode: development builds had CHIRP under other numbers."""
+    s = np.asarray(sinarg_raw, dtype=float).ravel()
+    s = s[s != 0]
+    if s.size < 2 or np.percentile(s, 1) < 0 or np.percentile(s, 99) > 1.01 * TURN:
+        return False
+    d = np.diff(s)
+    d = d[d > -TURN / 2]  # not the steps where a turn ends
+    return bool(d.size and np.mean(d > 0) > RISING)
 
 
 def chirp_windows(sinarg_raw, gyro, axis_sum=None, thr=None, fs=None, si=None, axis=None):
