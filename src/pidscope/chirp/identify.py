@@ -63,6 +63,9 @@ def identify_chirp(T, si, fs, sel, axis):
     if sinarg.size == 0 or np.max(np.abs(sinarg)) < 0.1:
         id_.msg = 'No chirp data found in debug_0_ (sinarg ≈ 0). Set debug_mode = CHIRP in BF.'
         return id_
+    if not windows.is_phase(sin_raw):
+        id_.msg = 'No chirp in this log: its debug data are another debug mode\'s. Set debug_mode = CHIRP in BF.'
+        return id_
     gyro = np.asarray(T['gyroADC' + sx], dtype=float)[sel]
     sp = np.asarray(T['setpoint' + sx], dtype=float)[sel]
     axis_sum = d_term = f_term = None
