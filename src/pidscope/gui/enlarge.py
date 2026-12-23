@@ -9,6 +9,8 @@ import pyqtgraph as pg
 from PySide6.QtCore import QEvent, QObject, Qt, QTimer
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
+from .. import __version__
+
 
 class Part:
     """What goes over the window. widgets: taken out of the tab, side by side (with their stretch); title and legend:
@@ -69,7 +71,8 @@ class Enlarged(QWidget):
         self.stack, self.tabs = stack, tabs
         self.setFocusPolicy(Qt.StrongFocus)
         self.lay = QVBoxLayout(self)
-        self.lay.setContentsMargins(16, 12, 16, 12)
+        self.lay.setContentsMargins(16, 12, 16, 6)
+        self.lay.addWidget(QLabel(f'PIDscope {__version__}', objectName='dim'), 0, Qt.AlignRight)
         self.part = None
         stack.addWidget(self)
         self.clicks = _DoubleClicks(self)
@@ -124,7 +127,7 @@ class Enlarged(QWidget):
             self.places.append((w, blank, w.size()))
             row.addWidget(w, stretch)
         self.inner = inner
-        self.lay.addWidget(inner)
+        self.lay.insertWidget(0, inner, 1)  # over the version, which the side bar showed
         self.stack.setCurrentWidget(self)
         part.show()
         self.setFocus()

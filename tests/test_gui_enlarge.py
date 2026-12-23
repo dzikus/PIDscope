@@ -125,6 +125,28 @@ def test_only_the_plot_and_what_belongs_to_it(window):
     window.big.back()
 
 
+def test_the_version_is_in_every_picture_of_the_window(window):
+    # a screenshot sent with a question says which version it is of: the window, a saved picture (no title bar on it)
+    # and a plot shown large, which covers the side bar
+    from PySide6.QtWidgets import QLabel
+
+    from pidscope import __version__
+
+    def seen():
+        return [x for x in window.centralWidget().findChildren(QLabel) if __version__ in x.text() and x.isVisible()
+                and x.width() >= x.sizeHint().width() and not x.visibleRegion().isEmpty()]
+
+    assert window.windowTitle() == f'PIDscope {__version__}'
+    for name in ('Log', 'Autotune', 'Setup'):
+        _show(window, name)
+        assert len(seen()) == 1, name
+    page = _show(window, 'Motors')
+    _dbl(page.psd, page.psd.getPlotItem().vb)
+    assert window.big.isVisible() and len(seen()) == 1
+    window.big.back()
+    assert len(seen()) == 1
+
+
 def test_escape_brings_the_window_back(window):
     from PySide6.QtCore import Qt
     from PySide6.QtTest import QTest

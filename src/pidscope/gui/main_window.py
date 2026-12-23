@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (QAbstractSpinBox, QApplication, QCheckBox, QCombo
                                QListWidget, QListWidgetItem, QMainWindow, QMenu, QPushButton, QStackedWidget, QStyle,
                                QStyledItemDelegate, QStyleOptionViewItem, QTabWidget, QVBoxLayout, QWidget)
 
+from .. import __version__
 from ..core.step import default_trim
 from ..io import load_log
 from ..io.flight import NO_DATA, has_data
@@ -65,7 +66,7 @@ class _LockedTick(QStyledItemDelegate):
 class MainWindow(QMainWindow):
     def __init__(self, settings=None):
         super().__init__()
-        self.setWindowTitle('PIDscope')
+        self.setWindowTitle(f'PIDscope {__version__}')
         self.resize(1500, 950)
         # on the application, not the window: drop-down lists, menus and tooltips are windows of their own
         theme.apply(QApplication.instance())
@@ -91,8 +92,12 @@ class MainWindow(QMainWindow):
         side.setFixedWidth(250)
         sl = self.side_layout = QVBoxLayout(side)
         sl.setContentsMargins(12, 14, 12, 12)
-        title = QLabel('PIDscope', objectName='big')
-        sl.addWidget(title)
+        name = QHBoxLayout()
+        name.addWidget(QLabel('PIDscope', objectName='big'))
+        name.addStretch(1)
+        # on every screenshot and saved picture (those have no title bar): which version a question is about
+        name.addWidget(QLabel(__version__, objectName='dim'), 0, Qt.AlignBottom)
+        sl.addLayout(name)
         self.open_btn = QPushButton('Open log...', objectName='open_log')  # a modal dialog: the smoke test skips it
         self.open_btn.clicked.connect(self.open_dialog)
         sl.addWidget(self.open_btn)
