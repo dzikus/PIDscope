@@ -81,7 +81,7 @@ jobs:
           if-no-files-found: error
 
   msix:
-    needs: windows
+    needs: [linux, windows, macos]  # the Store gets no version that another system lacks
     if: ${{ !contains(github.ref_name, '-') }}
     runs-on: windows-latest
     env:
