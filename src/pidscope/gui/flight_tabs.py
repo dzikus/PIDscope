@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QFrame, QGridLayout, QHBoxL
 from ..core import motor_noise, piderr, stats
 from ..core.smooth import smooth_lowess
 from . import theme
+from .enlarge import Part
 from .worker import NO_SAMPLE, AnalysisTab, NothingInRange, empty_range
 
 AXES = ('Roll', 'Pitch', 'Yaw')
@@ -245,10 +246,26 @@ def set_up_view(view, wide=(False, False)):
                     vb.setRange(**{('xRange', 'yRange')[ax]: home[ax]}, padding=0)
             left[ax] = None
 
+    def keep_zoom():
+        """The view as it is, for zoom_back."""
+        return [list(r) for r in vb.viewRange()], list(vb.state['autoRange']), list(left), list(home), list(fits)
+
+    def zoom_back(kept_):
+        """The view kept, on each axis the mouse has moved since (one the tab has drawn anew stays as drawn)."""
+        was, auto, *own = kept_
+        now = vb.viewRange()
+        for ax in (0, 1):
+            if left[ax] is not None and np.allclose(now[ax], left[ax]) and not np.allclose(now[ax], was[ax]):
+                vb.setRange(**{('xRange', 'yRange')[ax]: was[ax]}, padding=0)
+                if auto[ax]:
+                    vb.enableAutoRange(axis=ax)
+            left[ax], home[ax], fits[ax] = (x[ax] for x in own)
+
     # on the view itself: the wheel and drags over its axes come to the same two
     vb.wheelEvent = kept(vb.wheelEvent)
     vb.mouseDragEvent = kept(vb.mouseDragEvent)
     vb.reset_zoom = reset
+    vb.keep_zoom, vb.zoom_back = keep_zoom, zoom_back
     return view
 
 
@@ -399,8 +416,16 @@ class StatsTab(QWidget, AnalysisTab):
             p = plot(None, label)
             g.addWidget(p, i // 2, i % 2, 1, 2 if i == len(shown) - 1 and i % 2 == 0 else 1)
             self.groups.append((label, p))
+            g.setRowStretch(i // 2, 1)  # even, whatever size each plot had before (one back from the whole window)
+            g.setColumnStretch(i % 2, 1)
         v.addLayout(g, 1)
         lay.addWidget(c, 3)
+
+    def enlarge(self, pi):
+        for p in self.hists:
+            if p.getPlotItem() is pi:
+                return Part([p], 'Where the sticks were', self.note.text(), labels={(pi, 'bottom'): '%'})
+        return Part([p for _, p in self.groups if p.getPlotItem() is pi], 'Mean and s.d.')
 
     def job_args(self):
         return dict(flights=self.compare_flights())

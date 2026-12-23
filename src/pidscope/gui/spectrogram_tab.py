@@ -9,6 +9,7 @@ from PySide6.QtWidgets import QCheckBox, QComboBox, QHBoxLayout, QLabel, QSpinBo
 from ..core import delays, spectrum
 from ..io import header
 from . import theme
+from .enlarge import Part
 from .flight_tabs import (MOTORS_WHY, NOTCHES_OFF, NOTCHES_ON, NOTCHES_WHY, card, failed_text, map_line,
                           set_up_view)
 from .worker import AnalysisTab
@@ -114,7 +115,7 @@ class SpectrogramTab(QWidget, AnalysisTab):
                 dl.addWidget(QLabel(label, objectName='dim'))
             dl.addWidget(w)
             dl.addSpacing(6)
-        c, v = card('Spectrogram', right=draw)
+        self.card, v = c, _ = card('Spectrogram', right=draw)
         self.glw = pg.GraphicsLayoutWidget()
         self.glw.setBackground(theme.PANEL)
         self.plots, self.imgs, self.lines = [], [], []
@@ -154,6 +155,10 @@ class SpectrogramTab(QWidget, AnalysisTab):
 
     def compute(self, L, trim, **kw):
         return spectrogram(L, trim, **kw)
+
+    def enlarge(self, pi):
+        return Part([self.card], hide=[p for p in self.plots if p is not pi], labels={(pi, 'bottom'): 's'},
+                    rows=(self.glw, [a for a in range(3) if self.plots[a] is not pi]))
 
     def job_args(self):
         return dict(signal=SIGNALS[self.signal.currentIndex()][0], freq_smooth=FREQ_SMOOTH[self.fsm.currentIndex()],

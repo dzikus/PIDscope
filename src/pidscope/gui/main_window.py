@@ -13,6 +13,7 @@ from ..core.step import default_trim
 from ..io import load_log
 from ..io.flight import NO_DATA, has_data
 from . import readout, theme
+from .enlarge import Enlarged
 from .autotune_tab import AutotuneTab
 from .chirp_tab import ChirpTab
 from .filters_tab import FiltersTab, motor_line
@@ -205,8 +206,12 @@ class MainWindow(QMainWindow):
         self.stack.addWidget(self.tabs)
         self.stack.addWidget(self.empty)
         lay.addWidget(self.stack, 1)
-        self.setCentralWidget(root)
+        cover = QStackedWidget()
+        cover.addWidget(root)
+        self.setCentralWidget(cover)
         readout.install(self.tabs)  # a click on any plot reads its values (Octave's datatips)
+        self.big = Enlarged(cover, self.tabs)  # a double click shows it alone over the whole window
+        self.tabs.currentChanged.connect(lambda _: self.big.back())
         geo = self.settings.value('geometry')
         if geo is not None:
             self.restoreGeometry(geo)
@@ -325,6 +330,7 @@ class MainWindow(QMainWindow):
         still waiting for a thread too (30 s at most), and the advisor's own pool, where a flight takes up to 48 s,
         was not looked at. What has not started is dropped; what runs is let finish before the tabs go, the engine
         ended under it (its job then fails at once)."""
+        self.big.back()
         self.settings.setValue('geometry', self.saveGeometry())
         self.settings.sync()
         self.hide()
@@ -565,6 +571,7 @@ class MainWindow(QMainWindow):
     def _select(self, row):
         if row < 0:
             return
+        self.big.back()
         k = self.list.item(row).data(Qt.UserRole)
         _, L = self.flights[k]
         self._show_ticks()
