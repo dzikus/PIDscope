@@ -14,6 +14,7 @@ from ..core import spectrum
 from ..core.smooth import smooth_lowess
 from ..core.step import default_trim
 from . import readout, theme
+from .enlarge import Part
 from .flight_tabs import card, keep_one_on, rate_text, set_up_view
 
 AXES = ('Roll', 'Pitch', 'Yaw')
@@ -258,6 +259,12 @@ class LogTab(QWidget):
             p.setVisible(i in shown)
             p.getAxis('bottom').setStyle(showValues=i == 3)
             p.setLabel('bottom', 'time (s)' if i == 3 else None)
+
+    def enlarge(self, pi):
+        rest = [p for p in self.plots if p is not pi]
+        if pi is not self.plots[3]:
+            rest.append(self.rpm_vb)  # over the motor plot, not in the layout
+        return Part([self.glw], hide=rest, labels={(pi, 'bottom'): 'time (s)'})
 
     # --- drawing -----------------------------------------------------------------------------------------------
     def set_flight(self, L, trim=None):

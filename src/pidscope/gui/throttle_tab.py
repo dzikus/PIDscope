@@ -13,6 +13,7 @@ from ..core import delays, spectrum
 from ..io import header
 from ..octave import str2double
 from . import theme
+from .enlarge import Part
 from .flight_tabs import (MOTORS_WHY, NOTCHES_OFF, NOTCHES_ON, NOTCHES_WHY, card, failed_text, map_line,
                           set_up_view)
 from .worker import AnalysisTab
@@ -124,7 +125,7 @@ class ThrottleTab(QWidget, AnalysisTab):
             row.addStretch(1)
             lay.addLayout(row)
 
-        c, v = card('Frequency by throttle')
+        self.card, v = c, _ = card('Frequency by throttle')
         # each column's head placed over its map's plot area by _place_heads (an even share of the width sat off the
         # maps, whose axes take part of each column)
         self.head_row = QWidget()
@@ -163,7 +164,8 @@ class ThrottleTab(QWidget, AnalysisTab):
         v.addWidget(self.glw, 1)
         lay.addWidget(c, 1)
         for col in self.maps:
-            col[0][0].vb.sigResized.connect(self._place_heads)
+            for p, *_ in col:
+                p.vb.sigResized.connect(self._place_heads)
 
         for k, h in enumerate(self.heads):
             h.signal.setCurrentIndex(SIG.index(('gyroPrefilt', 'gyroADC', 'axisDpf', 'axisD')[k]))
@@ -183,11 +185,21 @@ class ThrottleTab(QWidget, AnalysisTab):
         for w in (self.show_notches, self.show_est):
             w.toggled.connect(self._draw)
 
+    def enlarge(self, pi):
+        k, a = next((k, a) for k in range(COLUMNS) for a in range(3) if self.maps[k][a][0] is pi)
+        rest = [self.maps[j][b][0] for j in range(COLUMNS) for b in range(3) if (j, b) != (k, a)]
+        rest += [w for j in range(COLUMNS) if j != k for w in (self.bars[j], self.heads[j])]
+        return Part([self.card], hide=rest, labels={
+            (pi, 'bottom'): 'throttle %', (pi, 'left'): f'<span style="color:{theme.AXIS[a]}">{AXES[a]}</span> Hz'})
+
     def _place_heads(self, *_):
         """Each head over its map's plot area, wherever the layout put the map."""
         win = self.window()
         for h, col in zip(self.heads, self.maps):
-            r = col[0][0].vb.sceneBoundingRect()
+            p = next((p for p, *_ in col if p.isVisible()), None)
+            if p is None:  # another column's map is shown large
+                continue
+            r = p.vb.sceneBoundingRect()
             x0, x1 = (self.head_row.mapFrom(win, self.glw.viewport().mapTo(win, self.glw.mapFromScene(p))).x()
                       for p in (r.topLeft(), r.topRight()))
             h.setGeometry(x0, 0, max(x1 - x0, 1), self.head_row.height())

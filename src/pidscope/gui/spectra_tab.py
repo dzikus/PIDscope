@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDoubleSpinBox, QGridLayout
 
 from ..core import delays, motor_noise, spectrum
 from . import theme
+from .enlarge import Part
 from .flight_tabs import card, keep_one_on, plot, say_failed
 from .worker import AnalysisTab, empty_range
 
@@ -119,6 +120,13 @@ class SpectraTab(QWidget, AnalysisTab):
         self.right.currentIndexChanged.connect(self._draw)
 
     # --- what to compute (set_compare and compare_flights come with AnalysisTab) ---------------------------------
+    def enlarge(self, pi):
+        """An axis' spectrum with the plot right of it."""
+        a = next(a for a in range(3) if pi in (self.full[a].getPlotItem(), self.low[a].getPlotItem()))
+        shown = [(p, s) for p, s in ((self.full[a], 3), (self.low[a], 1)) if p.isVisible()]
+        return Part(shown, 'Spectrum', self.delays.text(),
+                    labels={(p.getPlotItem(), 'bottom'): p.getAxis('bottom').labelText or 'Hz' for p, _ in shown})
+
     def job_args(self):
         s2 = self.sig2.currentIndex()
         return dict(flights=self.compare_flights(), s1=spectrum.SIGNALS[self.sig1.currentIndex()][0],

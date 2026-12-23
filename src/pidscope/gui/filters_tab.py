@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (QAbstractButton, QCheckBox, QComboBox, QDoubleSpi
 from .. import plant
 from ..core import bf_names, filtersim
 from . import theme
+from .enlarge import Part
 from .flight_tabs import card, plot
 from .worker import Job
 
@@ -284,6 +285,9 @@ def _hz():
     w.setRange(0, 4000)
     w.setSuffix(' Hz')
     return w
+
+
+COLUMNS = {'lpf': 'Lowpass filters', 'notch': 'Notches'}
 
 
 class FiltersTab(QWidget):
@@ -599,7 +603,7 @@ class FiltersTab(QWidget):
         right.addWidget(self.chirp_row)
         grid = QHBoxLayout()
         self.plots = {}
-        for col, title in (('lpf', 'Lowpass filters'), ('notch', 'Notches')):
+        for col, title in COLUMNS.items():
             cc, vv = card(title)
             for row, ylab in (('mag', 'dB'), ('pd', 'delay (ms)'), ('ph', 'phase (deg)'), ('tr', '')):
                 p = plot('Hz' if row == 'ph' else ('ms' if row == 'tr' else None), ylab)
@@ -618,6 +622,11 @@ class FiltersTab(QWidget):
         for _, sp in self.chirp:
             sp.valueChanged.connect(self._update)
         self._loading = False
+
+    def enlarge(self, pi):
+        col, row = next(k for k, p in self.plots.items() if p.getPlotItem() is pi)
+        return Part([self.plots[(col, row)]], COLUMNS[col], self.key.text(),
+                    labels={(pi, 'bottom'): 'ms' if row == 'tr' else 'Hz'})
 
     def set_flight(self, L, trim):
         self.flight, self.trim = L, trim
