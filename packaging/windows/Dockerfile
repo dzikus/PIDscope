@@ -1,5 +1,5 @@
 # The Windows build of pidscope, made on Linux: PyInstaller run by the Windows CPython (the nuget package) under
-# Wine; the decoders cross-compiled with mingw from the same revisions as the Octave Windows ZIP's.
+# Wine; the decoders cross-compiled with mingw, as packaging/decoder/build.sh makes them.
 #   tools/build_exe_windows.sh
 FROM debian:trixie-slim
 ENV DEBIAN_FRONTEND=noninteractive
@@ -16,26 +16,6 @@ RUN dpkg --add-architecture i386 && apt-get update && apt-get install -y --no-in
     apt-get update && apt-get install -y --install-recommends winehq-stable && \
     rm -rf /var/lib/apt/lists/*
 
-# the same revision as packaging/linux/Dockerfile (the flight-mode and disarm events read)
-ARG BF_BLACKBOX_REV=1ceaf145fdbb279e44936747210e4f94a716730f
-ARG INAV_BLACKBOX_REV=v9.0.0
-# LTO_FLAGS=-O2: Betaflight's Makefile compiles at -O0 otherwise (packaging/linux/Dockerfile says more)
-COPY fast_fprintf.c fast_fprintf.h /opt/fast_fprintf/
-RUN mkdir -p /opt/decoders && \
-    x86_64-w64-mingw32-gcc -O2 -Wall -c /opt/fast_fprintf/fast_fprintf.c -o /opt/fast_fprintf/fast_fprintf.o && \
-    git clone https://github.com/betaflight/blackbox-tools.git /tmp/bb-bf && \
-    cd /tmp/bb-bf && git checkout --detach ${BF_BLACKBOX_REV} && \
-    CC=x86_64-w64-mingw32-gcc LDFLAGS=/opt/fast_fprintf/fast_fprintf.o \
-        make -j"$(nproc)" LTO_FLAGS="-O2 -include /opt/fast_fprintf/fast_fprintf.h" obj/blackbox_decode && \
-    x86_64-w64-mingw32-gcc -o /opt/decoders/blackbox_decode.exe obj/*.o /opt/fast_fprintf/fast_fprintf.o -lm -lws2_32 && \
-    cd / && rm -rf /tmp/bb-bf && \
-    git clone https://github.com/iNavFlight/blackbox-tools.git /tmp/bb-inav && \
-    cd /tmp/bb-inav && git checkout --detach ${INAV_BLACKBOX_REV} && \
-    CC=x86_64-w64-mingw32-gcc LDFLAGS=/opt/fast_fprintf/fast_fprintf.o \
-        make -j"$(nproc)" LTO_FLAGS="-flto -O3 -include /opt/fast_fprintf/fast_fprintf.h" obj/blackbox_decode && \
-    x86_64-w64-mingw32-gcc -o /opt/decoders/blackbox_decode_INAV.exe obj/*.o /opt/fast_fprintf/fast_fprintf.o -lm -lws2_32 && \
-    cd / && rm -rf /tmp/bb-inav
-
 # the full CPython for Windows, as nuget ships it (a plain folder, no installer to drive under Wine)
 # 3.14: under Wine 3.15 cannot import calendar (Wine's strftime rejects %OB, which 3.15 uses for standalone month
 # names), so neither pip nor the program would start here
@@ -51,5 +31,12 @@ RUN wine /opt/winpy/python.exe -m pip install --no-warn-script-location -r 'Z:\t
 COPY icuuc_stub.c /tmp/icuuc_stub.c
 RUN x86_64-w64-mingw32-gcc -shared -O2 -o "$WINEPREFIX/drive_c/windows/system32/icuuc.dll" /tmp/icuuc_stub.c && \
     wine /opt/winpy/python.exe -c "import PySide6.QtWidgets, pyqtgraph; print('Qt loads')" && wineserver -w
+# The decoders: packaging/decoder, which tools/build_exe_windows.sh gives the build as its "decoder" context; its
+# build.sh says what they are made from. mingw has to be told to build with a stack protector and checked string
+# calls (this GCC has no Control Flow Guard); -static, or the protector's libssp-0.dll would have to go out beside
+# them. After Python, so a change to them leaves the layers above as they are
+COPY --from=decoder . /opt/decoder
+RUN CC=x86_64-w64-mingw32-gcc EXE=.exe LIBS='-lws2_32 -static' HARDEN='-fstack-protector-strong -D_FORTIFY_SOURCE=2' \
+        sh /opt/decoder/build.sh /opt/decoders
 ENV PIDSCOPE_BUILD_DECODER='Z:\opt\decoders\blackbox_decode.exe' \
     PIDSCOPE_BUILD_DECODER_INAV='Z:\opt\decoders\blackbox_decode_INAV.exe'

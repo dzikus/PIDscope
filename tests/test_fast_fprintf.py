@@ -1,11 +1,11 @@
-"""The CSV writer of the Windows decoders (packaging/windows/fast_fprintf.c) prints what the C library prints."""
+"""The CSV writer of the decoders (packaging/decoder/fast_fprintf.c) prints what the C library prints."""
 import shutil
 import subprocess
 from pathlib import Path
 
 import pytest
 
-SRC = Path(__file__).parents[1] / 'packaging' / 'windows'
+SRC = Path(__file__).parents[1] / 'packaging' / 'decoder'
 CC = shutil.which('cc') or shutil.which('gcc')
 C = r'''
 #define FAST_FPRINTF_IMPL

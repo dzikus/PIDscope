@@ -9,7 +9,7 @@ set -eu
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 ENGINE=${PIDSCOPE_BUILD_ENGINE:-none}
 IMAGE=pidscope-py-linux
-docker build -t "$IMAGE" "$ROOT/packaging/linux"
+docker build -t "$IMAGE" --build-context decoder="$ROOT/packaging/decoder" "$ROOT/packaging/linux"
 mkdir -p "$ROOT/dist"
 if [ "$ENGINE" = none ]; then EMOUNT=""; else EMOUNT="-v $(sh "$ROOT/tools/engine_dir.sh" "$ENGINE" "$ROOT/build/engine-linux"):/engine:ro"; fi
 # shellcheck disable=SC2086
