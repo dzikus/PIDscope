@@ -526,7 +526,7 @@ class FiltersTab(QWidget):
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         scroll.viewport().setAutoFillBackground(False)
         box.addWidget(scroll, 1)
-        self.advice_head = QLabel('', objectName='dim')
+        self.advice_head = theme.words(QLabel('', objectName='dim'))
         self.advice_head.setWordWrap(True)
         self.advice_box.addWidget(self.advice_head)
         self.advice_items, self.advice_rows, self.apply_buttons = [], [], []
@@ -729,7 +729,7 @@ class FiltersTab(QWidget):
             # in the side bar: the advisor's short title, its detail on a hover; its button under it, on the right
             lab = QLabel(f'<b>{html.escape(advice_title(f))}</b>')
             lab.setWordWrap(True)
-            lab.setToolTip(f.get('detail', ''))
+            lab.setToolTip(theme.tooltip(f.get('detail', '')))
             row = QWidget()
             h = QVBoxLayout(row)
             h.setContentsMargins(0, 0, 0, 0)
@@ -738,7 +738,7 @@ class FiltersTab(QWidget):
             b = None
             if f.get('held'):
                 # held until another advice is done: what it waits for, in grey; a tab of its own showed nothing
-                wait = QLabel(f.get('held_text') or 'on hold', objectName='dim')
+                wait = theme.words(QLabel(f.get('held_text') or 'on hold', objectName='dim'))
                 wait.setWordWrap(True)
                 h.addWidget(wait)
             elif not is_apply(f) and f.get('look') in LOOK_TAB:  # a note: the tab to see it in

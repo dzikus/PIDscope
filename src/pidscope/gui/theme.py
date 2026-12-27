@@ -206,3 +206,23 @@ def apply(app, font_pt=FONT_PT):
         font = app.font()
         font.setHintingPreference(QFont.PreferNoHinting)
         app.setFont(font)
+
+
+def words(label):
+    """A label for words that are not the program's own: a log's header value or file name, what an error quotes of
+    a log, the advisor's texts. They are shown as written. Left to itself, a label draws text that looks like markup
+    as markup: a craft named "<img src=...>" was drawn as the picture it names, the file opened to do it."""
+    from PySide6.QtCore import Qt
+
+    label.setTextFormat(Qt.PlainText)
+    return label
+
+
+def tooltip(text):
+    """Such words as a tooltip, which is drawn as markup too when its text looks like some: written out then."""
+    import html
+
+    from PySide6.QtGui import Qt
+
+    text = str(text)
+    return f'<p style="white-space: pre-wrap">{html.escape(text)}</p>' if Qt.mightBeRichText(text) else text

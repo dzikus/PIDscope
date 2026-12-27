@@ -95,8 +95,8 @@ class Fact(QFrame):
         v.setContentsMargins(12, 8, 12, 8)
         v.setSpacing(1)
         self.label = QLabel(label.upper(), objectName='factlabel')
-        self.value = QLabel('—', objectName='factvalue')
-        self.detail = QLabel('', objectName='dim')
+        self.value = theme.words(QLabel('—', objectName='factvalue'))
+        self.detail = theme.words(QLabel('', objectName='dim'))
         for w in (self.value, self.detail):
             w.setWordWrap(True)
             w.setTextInteractionFlags(Qt.TextSelectableByMouse)
@@ -110,7 +110,7 @@ class Fact(QFrame):
         self.value.setText(value)
         self.detail.setText(detail + ('  ·  differs between the logs' if differs else ''))
         self.detail.setVisible(bool(detail or differs))
-        self.setToolTip(f'{value}  {detail}'.strip())
+        self.setToolTip(theme.tooltip(f'{value}  {detail}'.strip()))
 
 
 class SetupTab(QWidget):

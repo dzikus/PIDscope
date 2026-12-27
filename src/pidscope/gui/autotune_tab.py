@@ -97,7 +97,7 @@ class AxisCard(QFrame):
         self.custom_info = QLabel('', objectName='dim')
         self.custom_info.setWordWrap(True)
         lay.addWidget(self.custom_info)
-        self.note = QLabel('')
+        self.note = theme.words(QLabel(''))
         self.note.setWordWrap(True)
         lay.addWidget(self.note)
         self.plot = pg.PlotWidget()
@@ -282,9 +282,9 @@ class AutotuneTab(QWidget):
             top.addWidget(b)
             self.copy_btns[col] = b
         lay.addLayout(top)
-        self.headline = QLabel('Load a chirp log', objectName='big')
+        self.headline = theme.words(QLabel('Load a chirp log', objectName='big'))
         lay.addWidget(self.headline)
-        self.lines = QLabel('', objectName='dim')
+        self.lines = theme.words(QLabel('', objectName='dim'))  # why no tune: what a failure quotes of the log too
         self.lines.setWordWrap(True)  # a long reason (the model's path) must not widen the window
         lay.addWidget(self.lines)
         # Betaflight's tuning sliders on the flown gains, into the CUSTOM column: the predicted step and margins
@@ -487,7 +487,7 @@ class AutotuneTab(QWidget):
         for col, b in self.copy_btns.items():
             ok, text = self._cli_text(col) if self.rep is not None else (False, '')
             b.setEnabled(ok)
-            b.setToolTip(text)
+            b.setToolTip(theme.tooltip(text))
 
     def _copy(self, col):
         ok, text = self._cli_text(col) if self.rep is not None else (False, '')

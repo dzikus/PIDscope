@@ -305,7 +305,7 @@ class PidErrorTab(QWidget, AnalysisTab):
         bar.addStretch(1)
         lay.addLayout(bar)
         # the advisor's prop wash line (show_propwash; hidden while the advisor has none)
-        self.propwash = QLabel('', objectName='dim')
+        self.propwash = theme.words(QLabel('', objectName='dim'))
         self.propwash.setWordWrap(True)
         self.propwash.setVisible(False)
         lay.addWidget(self.propwash)
@@ -491,7 +491,7 @@ class MotorsTab(QWidget, AnalysisTab):
         self.res = None
         lay = QVBoxLayout(self)
         lay.setContentsMargins(16, 12, 16, 12)
-        self.summary = QLabel('', objectName='title')
+        self.summary = theme.words(QLabel('', objectName='title'))
         self.summary.setWordWrap(True)
         top = QHBoxLayout()
         top.addWidget(self.summary, 1)
