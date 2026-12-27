@@ -25,8 +25,8 @@ jobs:
   test:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.14'
       - name: Qt's libraries
@@ -49,14 +49,14 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Engine
         env:
           GH_TOKEN: ${{ secrets.ENGINE_TOKEN }}
           ENGINE_RELEASE: ${{ inputs.engine }}
         run: sh .github/engine.sh pidscope-ml-linux-x86_64.tar.gz
       - run: sh tools/build_exe_linux.sh
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pidscope-linux
           path: dist/pidscope
@@ -67,14 +67,14 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Engine
         env:
           GH_TOKEN: ${{ secrets.ENGINE_TOKEN }}
           ENGINE_RELEASE: ${{ inputs.engine }}
         run: sh .github/engine.sh pidscope-ml-windows-x86_64.zip
       - run: sh tools/build_exe_windows.sh
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pidscope-windows
           path: dist/pidscope-windows.zip
@@ -84,11 +84,9 @@ jobs:
     needs: [linux, windows, macos]  # the Store gets no version that another system lacks
     if: ${{ !contains(github.ref_name, '-') }}
     runs-on: windows-latest
-    env:
-      STORE: ${{ secrets.SELLER_ID != '' }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: pidscope-windows
           path: dist
@@ -98,16 +96,33 @@ jobs:
           $v = (Select-String -Path src\pidscope\__init__.py -Pattern '__version__ = "(.+)"').Matches[0].Groups[1].Value
           tools\build_msix.ps1 -Version $v
       - run: tools\check_msix.ps1
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pidscope-msix
           path: dist/pidscope.msix
           if-no-files-found: error
+
+  # A job of its own, in an environment: the Store's secrets belong there (Settings, Environments, microsoft-store),
+  # where no other job reads them and a reviewer can be asked for before anything goes to the Store. Without the
+  # environment's own secrets the repository's are read, as before
+  store:
+    needs: msix
+    if: ${{ startsWith(github.ref, 'refs/tags/') && !contains(github.ref_name, '-') }}
+    runs-on: windows-latest
+    environment: microsoft-store
+    env:
+      STORE: ${{ secrets.SELLER_ID != '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: pidscope-msix
+          path: dist
       - name: Microsoft Store CLI
-        if: startsWith(github.ref, 'refs/tags/') && env.STORE == 'true'
-        uses: microsoft/microsoft-store-apppublisher@v1.4
+        if: env.STORE == 'true'
+        uses: microsoft/microsoft-store-apppublisher@cc9910a8d59f2eb55cbb83df0a3800cf3b5300e0 # v1.4
       - name: Microsoft Store
-        if: startsWith(github.ref, 'refs/tags/') && env.STORE == 'true'
+        if: env.STORE == 'true'
         env:
           TENANT_ID: ${{ secrets.AZURE_AD_TENANT_ID }}
           SELLER_ID: ${{ secrets.SELLER_ID }}
@@ -126,7 +141,7 @@ jobs:
     env:
       PYTHON: /Library/Frameworks/Python.framework/Versions/3.13/bin/python3.13
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: python.org's Python 3.13 (universal2)
         run: |
           curl -fsSLo "$RUNNER_TEMP/python.pkg" https://www.python.org/ftp/python/3.13.7/python-3.13.7-macos11.pkg
@@ -144,7 +159,7 @@ jobs:
           vtool -show-build dist/pidscope-macos/_internal/bin/blackbox_decode | grep -E 'architecture|minos'
           E=dist/pidscope-macos/pidscope-engine/pidscope-engine
           if [ -x "$E" ]; then arch -arm64 "$E" version; fi
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: pidscope-macos
           path: dist/pidscope-macos.zip
@@ -158,8 +173,8 @@ jobs:
       contents: write
     steps:
       # first: checkout cleans its folder
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: out
           merge-multiple: true
