@@ -134,7 +134,7 @@ class MainWindow(QMainWindow):
         split.addWidget(self.list)
         sl.addWidget(self.split, 1)
         self.trims = {}  # flight index -> the window analysed, as last set in the Log tab
-        self.status = QLabel('', objectName='dim')
+        self.status = theme.words(QLabel('', objectName='dim'))  # a log's name, what its reading failed on
         self.status.setWordWrap(True)
         sl.addWidget(self.status)
         # the Octave window's Support PIDscope: a button of our own in Buy Me a Coffee's yellow, not their logo (their

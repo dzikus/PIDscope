@@ -72,7 +72,7 @@ class TestSignalTab(QWidget, AnalysisTab):
         self.apply_btn = QPushButton('Apply to every log')
         self.apply_btn.clicked.connect(self.apply)
         v.addWidget(self.apply_btn)
-        self.status = QLabel('', objectName='dim')
+        self.status = theme.words(QLabel('', objectName='dim'))
         self.status.setWordWrap(True)
         v.addWidget(self.status)
         v.addStretch(1)

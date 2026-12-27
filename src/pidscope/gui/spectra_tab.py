@@ -2,6 +2,8 @@
 dotted), over the whole band and below 100 Hz; any of the analyzer's ten signals, its smoothing, PSD or amplitude,
 the Y range, which axes; the flights ticked in the side bar drawn with the highlighted one, and each flight's
 filter and setpoint delays."""
+import html
+
 import numpy as np
 import pyqtgraph as pg
 from PySide6.QtCore import Qt
@@ -192,8 +194,8 @@ class SpectraTab(QWidget, AnalysisTab):
                 mn = lg['motors']
                 info += ('  ·  RPM filter: no RPM data in this log' if mn is None else
                          f'  ·  RPM filter: weights {mn["weights"] or "-"}, Q {mn["q"] or "-"}')
-            rows.append(f'<span style="color:{lg["colour"]}">&#9679;</span>&nbsp; {lg["label"]} &nbsp;'
-                        f'<span style="color:{theme.TEXT_DIM}">{info}</span>')
+            rows.append(f'<span style="color:{lg["colour"]}">&#9679;</span>&nbsp; {html.escape(lg["label"])} &nbsp;'
+                        f'<span style="color:{theme.TEXT_DIM}">{html.escape(info)}</span>')
             for a in range(3):
                 colour = lg['colour'] if multi else theme.AXIS[a]
                 for key, style, width in (('s1', Qt.SolidLine, 1.6), ('s2', Qt.DotLine, 1.1)):

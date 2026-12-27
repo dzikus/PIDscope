@@ -105,7 +105,8 @@ class StepCard(QFrame):
                     if m['mean'] is not None else str(why) if why else f'{n} seg  ·  no step')
             # the dot is the flight (the side bar names it): a name here would wrap and shift the plots
             self._rows.append(f'{pidf}  ·  {nums}')
-            html_rows.append(f'<span style="color:{colour}">&#9679;</span>&nbsp; {pidf} &nbsp;·&nbsp; {nums}')
+            html_rows.append(f'<span style="color:{colour}">&#9679;</span>&nbsp; {html.escape(pidf)} &nbsp;·&nbsp; '
+                             f'{html.escape(nums)}')
             if m['mean'] is None:
                 continue
             t = r['t']

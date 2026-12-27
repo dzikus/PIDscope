@@ -78,7 +78,7 @@ class LogTab(QWidget):
         outer.setContentsMargins(16, 12, 16, 12)
         lay = QVBoxLayout()
         top = QHBoxLayout()
-        self.title = QLabel(NO_FLIGHT, objectName='title')
+        self.title = theme.words(QLabel(NO_FLIGHT, objectName='title'))
         self.title.setWordWrap(True)  # a long log name on a large font wraps instead of widening the window
         top.addWidget(self.title, 1)
         top.addWidget(QLabel('Analyse from', objectName='dim'))

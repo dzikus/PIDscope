@@ -41,7 +41,7 @@ class ChirpTab(QWidget, AnalysisTab):
         self.axis_idx = 0  # read by the job off the GUI thread, so a plain int, not the widget
         self.axis.currentIndexChanged.connect(self._axis_changed)
         c, v = card('Response', right=self.axis)
-        self.band_lbl = QLabel('', objectName='dim')
+        self.band_lbl = theme.words(QLabel('', objectName='dim'))
         self.band_lbl.setWordWrap(True)  # a refusal's reason can be long
         v.addWidget(self.band_lbl)
         self.mag = plot(None, 'dB')
