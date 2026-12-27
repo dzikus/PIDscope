@@ -3,8 +3,8 @@
 # the folder zipped, dist/pidscope-macos.zip. Runs ON a Mac with the Xcode command line tools and python.org's
 # Python 3.13 (universal2). TARGET_ARCH: universal2 (the default: Intel and Apple silicon in one program), x86_64 or
 # arm64. For universal2 the binary wheels (numpy, scipy, pyarrow) are each fused from their x86_64 and arm64 wheels
-# by delocate-merge (PySide6 and PyInstaller come universal2) and the decoders compiled for both, from the revisions
-# of the Linux build (packaging/linux/Dockerfile), its pins too (packaging/linux/requirements.txt).
+# by delocate-merge (PySide6 and PyInstaller come universal2) and the decoders compiled for both, as the Linux build
+# makes them (packaging/decoder/build.sh); its pins too (packaging/linux/requirements.txt).
 # PIDSCOPE_BUILD_ENGINE: pidscope-ml's macOS release of the engine, its archive or folder (pidscope-ml-macos-
 # universal2.tar.gz for universal2); unset or "none" builds without it.
 set -eu
@@ -15,32 +15,15 @@ ENGINE=${PIDSCOPE_BUILD_ENGINE:-none}
 W=$ROOT/build/macos
 REQ=$ROOT/packaging/linux/requirements.txt
 mkdir -p "$W" "$ROOT/dist"
-rev() { sed -n "s/^ARG $1=//p" "$ROOT/packaging/linux/Dockerfile"; }
 # the decoders for macOS 11 on: cc targets the Mac it builds on otherwise, and a build on macOS 15 would not start on 14
 case $ARCH in
     universal2) CF="-arch x86_64 -arch arm64 -mmacosx-version-min=11.0" ;;
     *) CF="-arch $ARCH -mmacosx-version-min=11.0" ;;
 esac
-N=$(sysctl -n hw.ncpu)
 
 # the decoders, as the Linux image makes them
 D=$W/decoders
-mkdir -p "$D"
-for d in bf inav; do
-    if [ $d = bf ]; then
-        url=https://github.com/betaflight/blackbox-tools.git
-        r=$(rev BF_BLACKBOX_REV)
-    else
-        url=https://github.com/iNavFlight/blackbox-tools.git
-        r=$(rev INAV_BLACKBOX_REV)
-    fi
-    [ -d "$W/bb-$d" ] || git clone -q "$url" "$W/bb-$d"
-    # Betaflight's Makefile compiles at -O0 unless told (packaging/linux/Dockerfile says more); INAV's at -O3
-    [ $d = bf ] && O=LTO_FLAGS=-O2 || O=
-    (cd "$W/bb-$d" && git checkout -q --detach "$r" && rm -rf obj && make -s -j"$N" CC="cc $CF" $O obj/blackbox_decode)
-done
-cc $CF -o "$D/blackbox_decode" "$W"/bb-bf/obj/*.o -lm
-cp "$W/bb-inav/obj/blackbox_decode" "$D/blackbox_decode_INAV"
+CC="cc $CF" WORK=$W/decoder-src sh "$ROOT/packaging/decoder/build.sh" "$D"
 
 V=$W/venv
 [ -x "$V/bin/python" ] || "$PY" -m venv "$V"

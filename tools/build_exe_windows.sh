@@ -8,7 +8,7 @@ set -eu
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 ENGINE=${PIDSCOPE_BUILD_ENGINE:-none}
 IMAGE=pidscope-py-windows
-docker build -t "$IMAGE" "$ROOT/packaging/windows"
+docker build -t "$IMAGE" --build-context decoder="$ROOT/packaging/decoder" "$ROOT/packaging/windows"
 mkdir -p "$ROOT/dist"
 if [ "$ENGINE" = none ]; then EMOUNT=""; else EMOUNT="-v $(sh "$ROOT/tools/engine_dir.sh" "$ENGINE" "$ROOT/build/engine-windows"):/engine:ro"; fi
 # the Wine prefix belongs to root in the image: build as root, hand the result over after
