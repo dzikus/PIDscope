@@ -1,5 +1,13 @@
 # Changelog
 
+## 26.12.6
+
+- Security: a log made to do harm could make the log decoders write outside their memory. They now check what a log's header says before they use it.
+- Security: PIDscope opened a picture named in a log's header. A log's text is now shown as plain text.
+- An open log takes a third to two thirds less memory, and logs open faster.
+- INAV: logs with all nine optional sensor fields open properly. Nearly all of their frames were lost before.
+- A log without any flight data now says so, instead of "'time_us_'".
+
 ## 26.12.5
 
 - A double click on a plot shows it over the whole window. Another double click or Escape brings the window back.
