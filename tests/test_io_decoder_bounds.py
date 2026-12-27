@@ -1,7 +1,8 @@
 """The decoders on headers that lie about their fields. A log's header says how many fields a frame has and which
 place each well-known one takes; the decoders as their projects ship them take its word for it and write outside
-their arrays (a crash at best). The ones the program carries are built with packaging/decoder's patches and end such
-a log by themselves. Without a decoder, skipped."""
+their arrays (a crash at best). The ones the program carries check each (Betaflight's since blackbox-tools
+2026.12.1, INAV's on the branch packaging/decoder/build.sh names) and end such a log by themselves. Without a
+decoder, skipped."""
 import os
 import shutil
 import subprocess
@@ -53,6 +54,9 @@ def test_decoder_ends_by_itself_on_a_header_that_lies(tmp_path, lie, inav):
     dec = decode.find_decoder(inav)
     if not (os.path.isfile(dec) or shutil.which(dec)):
         pytest.skip('no blackbox_decode')
-    rc = run(dec, LIES[lie], tmp_path, inav).returncode
+    r = run(dec, LIES[lie], tmp_path, inav)
+    rc = r.returncode
+    # a decoder that cannot start here (built for a newer glibc) ends with 1 as well
+    assert b'Decoding log' in r.stdout + r.stderr, f'{dec} did not run: {(r.stdout + r.stderr)[-200:]}'
     # a signal on Linux and macOS; on Windows an exception's code (0xC0000005, ...), exit(-1) being 0xFFFFFFFF
     assert rc >= 0 and not 0xC0000000 <= rc < 0xFFFFFFFF, f'{dec} crashed on {lie}: {rc}'
