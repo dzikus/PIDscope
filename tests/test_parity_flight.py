@@ -80,7 +80,7 @@ def test_flight_matches_octave(row):
     if not status:
         pytest.skip('Octave did not finish this log (time limit)')
     try:
-        flights = load_log(log, inav=inav == '1')
+        flights = load_log(log, inav=inav == '1', every_column=True)  # Octave's import keeps them all
         err = None
     except Exception as e:  # noqa: BLE001 - compared with Octave's failure below
         flights, err = [], repr(e)

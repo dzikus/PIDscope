@@ -35,8 +35,9 @@ def _float_or_nan(s):
         return np.nan
 
 
-def read_csv(path):
-    """{octave name: column} in file order."""
+def read_csv(path, keep=None):
+    """{octave name: column} in file order. keep: which names to read (asked of each); the others are not parsed,
+    nor kept."""
     # pyarrow's reader, threaded: 0.45 s for the 164 MB CSV of a 4 min flight at 2 kHz, which pandas read in 2 s.
     # Imported here, not on top: the window opens without it (0.15 s to import)
     import pyarrow as pa
@@ -48,8 +49,9 @@ def read_csv(path):
         first = f.readline()
     raw = head.strip().split(',')
     names = [octave_name(r, i + 1) for i, r in enumerate(raw)]
+    take = [j for j, n in enumerate(names) if keep is None or keep(n)]
     if not first:
-        return {n: np.zeros(0) for n in names}
+        return {names[j]: np.zeros(0) for j in take}
     vals = first.rstrip('\r\n').split(',')
     numeric = [j < len(vals) and _is_number(vals[j]) and not re.search('flags', raw[j], re.I)
                for j in range(len(raw))]
@@ -62,6 +64,7 @@ def read_csv(path):
             path, read_options=pcsv.ReadOptions(skip_rows=1, column_names=cols, encoding='latin-1'),
             parse_options=pcsv.ParseOptions(invalid_row_handler=lambda row: 'skip'),
             convert_options=pcsv.ConvertOptions(column_types=dict(zip(cols, types)), strings_can_be_null=False,
+                                                include_columns=[cols[j] for j in take],
                                                 null_values=[s for n in ('', 'nan', 'NaN', 'NAN', 'Nan')
                                                              for s in (n, ' ' + n)]))
 
@@ -74,13 +77,14 @@ def read_csv(path):
         text = True
     # the columns taken from pyarrow's buffers: its to_numpy imports pandas when that is installed (0.3 s)
     out = {}
-    for j, n in enumerate(names):
-        c = tb.column(j)
+    c = None
+    for i, j in enumerate(take):
+        n, c = names[j], tb.column(i)
         if not numeric[j]:
             # a flags column holds a few words over and over: each written once, then picked by index
-            d = pc.utf8_trim_whitespace(c).combine_chunks().dictionary_encode()
-            k = np.frombuffer(d.indices.buffers()[1], np.int32, len(d), d.indices.offset * 4)
-            out[n] = np.array(d.dictionary.to_pylist(), dtype=object)[k]
+            c = pc.utf8_trim_whitespace(c).combine_chunks().dictionary_encode()
+            k = np.frombuffer(c.indices.buffers()[1], np.int32, len(c), c.indices.offset * 4)
+            out[n] = np.array(c.dictionary.to_pylist(), dtype=object)[k]
         elif not text:
             if c.null_count:
                 c = pc.fill_null(c, np.nan)
@@ -88,4 +92,8 @@ def read_csv(path):
                                                      for ch in c.chunks if len(ch)])
         else:
             out[n] = np.array([_float_or_nan(s) for s in c.to_pylist()], dtype=np.float64)
+    # pyarrow's pool keeps what the table took once the table is gone, for as long as the program runs: 0.3 GB after
+    # a 22 MB log (its columns are 0.24 GB), 1 GB after a 46 MB INAV one. Asked for it back, the table let go of
+    tb = c = k = None
+    pa.default_memory_pool().release_unused()
     return out

@@ -224,3 +224,29 @@ def test_an_axis_without_setpoint_gets_a_zero_error():
 def test_tiny_flight_does_not_crash(n):
     T = {k: v[:n] for k, v in bf_table().items()}
     flight.ready(T, SI)
+
+
+def test_a_flight_leaves_out_the_columns_no_tool_reads(tmp_path):
+    # acceleration, altitude, navigation and the flags are read by no tool: a fifth of a Betaflight flight's memory,
+    # half of an INAV one's (309 MB of a 46 MB log). Left out of the flight; every_column brings them back. A column
+    # the list does not name stays (newField, and INAV's gyroPeak fields, which the Spectrogram's notches read)
+    log = tmp_path / 'btfl_001.bbl'
+    log.write_text('H Product:Blackbox flight data recorder by Nicholas Sherlock\n'
+                   'H Firmware revision:Betaflight 4.5.1 (77d01ba3b) STM32F405\nH looptime:125\n')
+    names = ['loopIteration', 'time (us)', 'gyroADC[0]', 'gyroADC[1]', 'gyroADC[2]', 'gyroUnfilt[0]', 'setpoint[0]',
+             'setpoint[3]', 'axisP[0]', 'axisD[0]', 'motor[0]', 'eRPM[0]', 'debug[0]', 'rcCommand[0]', 'vbatLatest (V)',
+             'amperageLatest (A)', 'gyroPeakRoll[0]', 'newField', 'accSmooth[0]', 'baroAlt', 'rssi', 'navPos[0]',
+             'energyCumulative (mAh)', 'flightModeFlags (flags)', 'stateFlags (flags)']
+    rows = [', '.join([str(k), str(1000 + 500 * k)] + ['1'] * (len(names) - 4) + ['ANGLE_MODE', '0']) for k in range(8)]
+    csv = tmp_path / 'btfl_001.01.csv'
+    csv.write_text(', '.join(names) + '\n' + '\n'.join(rows) + '\n')
+    L = flight.read_flight(csv, log)
+    unread = {'accSmooth_0_', 'baroAlt', 'rssi', 'navPos_0_', 'energyCumulative_mAh_', 'flightModeFlags_flags_',
+              'stateFlags_flags_'}
+    assert not unread & set(L.T)
+    # what a tool reads is there as before, and what is made from it
+    every = flight.read_flight(csv, log, every_column=True)
+    assert set(every.T) - set(L.T) == unread
+    assert all(np.array_equal(L.T[k], every.T[k], equal_nan=True) for k in L.T)
+    assert {'gyroADC_2_', 'gyroUnfilt_0_', 'gyroPrefilt_0_', 'eRPM_0_', 'vbatLatest_V_', 'amperageLatest_A_',
+            'rcCommand_0_', 'piderr_0_', 'pidsum_0_', 'debug_0_', 'gyroPeakRoll_0_', 'newField'} <= set(L.T)

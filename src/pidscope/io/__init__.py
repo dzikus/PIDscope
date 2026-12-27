@@ -1,4 +1,5 @@
 """Reading logs: decoder, CSV, header, one flight readied for the tools."""
+import functools
 import os
 import shutil
 import tempfile
@@ -26,8 +27,9 @@ def is_inav(log):
     return b'Firmware revision:INAV' in head or b'Firmware version:INAV' in head
 
 
-def load_log(log, sel=None, inav=None, decoder=None):
-    """Every section of a blackbox log (or the 1-based sections in sel) as Flights; [] when nothing decodes."""
+def load_log(log, sel=None, inav=None, decoder=None, every_column=False):
+    """Every section of a blackbox log (or the 1-based sections in sel) as Flights; [] when nothing decodes.
+    every_column: the decoder's columns no tool reads too (flight.UNREAD)."""
     log = os.fspath(log)
     if log.lower().endswith('.bin'):
         # ArduPilot DataFlash: read directly, one flight
@@ -40,8 +42,9 @@ def load_log(log, sel=None, inav=None, decoder=None):
         r = _decode.decode(log, work, decoder=decoder, inav=inav, sel=sel)
         # the sections' CSVs read side by side: the CSV parser and most of numpy let go of the GIL (3.3 s to 2.1 s for
         # a three-flight 30 MB log, with pandas' parser then)
+        read = functools.partial(read_flight, every_column=True) if every_column else read_flight
         with ThreadPoolExecutor(max(1, min(len(r.csv), os.cpu_count() or 1))) as pool:
-            flights = list(pool.map(lambda c: read_flight(c, r.header or log), r.csv))
+            flights = list(pool.map(lambda c: read(c, r.header or log), r.csv))
         for k, L in enumerate(flights, 1):
             L.index = k
         return Flights(flights, r.gave_up)
