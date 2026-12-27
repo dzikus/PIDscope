@@ -250,3 +250,16 @@ def test_a_flight_leaves_out_the_columns_no_tool_reads(tmp_path):
     assert all(np.array_equal(L.T[k], every.T[k], equal_nan=True) for k in L.T)
     assert {'gyroADC_2_', 'gyroUnfilt_0_', 'gyroPrefilt_0_', 'eRPM_0_', 'vbatLatest_V_', 'amperageLatest_A_',
             'rcCommand_0_', 'piderr_0_', 'pidsum_0_', 'debug_0_', 'gyroPeakRoll_0_', 'newField'} <= set(L.T)
+
+
+@pytest.mark.parametrize('firmware', ['Betaflight 4.1.0 (77d01ba3b) STM32F405', 'INAV 7.1.2 (4e1e59eb) MATEKF405'])
+def test_an_empty_csv_is_a_flight_without_data(tmp_path, firmware):
+    # a header the decoder reads and no frame it can (betaflight issue 9098's LOG00008.BFL): it writes an empty CSV,
+    # and the window said "LOG00008.BFL: 'time_us_'"
+    log, csv = tmp_path / 'LOG00008.BFL', tmp_path / 'LOG00008.01.csv'
+    log.write_bytes(f'H Product:Blackbox flight data recorder by Nicholas Sherlock\nH Firmware revision:{firmware}\n'
+                    .encode())
+    csv.write_bytes(b'')
+    L = flight.read_flight(csv, log)
+    assert not flight.has_data(L) and L.name == 'LOG00008.01.csv' and len(L.tta) == 0
+    assert L.fw_type == firmware.split()[0]

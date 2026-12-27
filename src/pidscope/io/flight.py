@@ -124,7 +124,7 @@ def ready(T, si, name='', lograte=None, is_ardupilot=False):
     ArduPilot table comes with its own log rate and keeps its motors and columns as converted."""
     T = dict(T)
     L = Flight(name=name, setup_info=list(si), is_ardupilot=is_ardupilot)
-    t = T['time_us_']
+    t = T.get('time_us_', np.zeros(0))
     with np.errstate(divide='ignore', invalid='ignore'):
         d = np.diff(t - t[0]) if len(t) else np.zeros(0)
         # kHz as written, not rounded to 0.1 kHz as Octave does: that put a 245 Hz INAV log's frequencies 18 % low
@@ -156,6 +156,8 @@ def ready(T, si, name='', lograte=None, is_ardupilot=False):
             T[pf] = T[df]
 
     L.roll_pidf, L.pitch_pidf, L.yaw_pidf = _pidf(si)
+    if 'time_us_' not in T:  # an empty CSV: a header the decoder read and not one frame after it
+        return L
 
     n = len(T['loopIteration'])
     rf = L.fw_type.lower() == 'rotorflight'
