@@ -73,3 +73,45 @@ def test_read_csv_without_pandas(tmp_path):
             'print(T["b"].tolist(), "pandas" in sys.modules)')
     out = subprocess.run([sys.executable, '-c', code], capture_output=True, text=True, timeout=60)
     assert out.stdout.strip() == '[2.0] False', out.stdout + out.stderr
+
+
+CSV = ('loopIteration, time (us), gyroADC[0], accSmooth[0], flightModeFlags (flags), navPos[0]\n'
+       '0, 100, -3, 12, ANGLE_MODE, 7\n'
+       '1, 600, 4.5, x, ANGLE_MODE, 8\n')
+
+
+def test_read_csv_reads_only_the_columns_asked_for(tmp_path):
+    # the columns no tool reads (acceleration, navigation, the flags) are half of an INAV log: left unparsed
+    p = tmp_path / 'btfl_001.01.csv'
+    p.write_text(CSV)
+    every = csvread.read_csv(p)
+    T = csvread.read_csv(p, keep=lambda name: name in ('loopIteration', 'time_us_', 'gyroADC_0_'))
+    assert list(T) == ['loopIteration', 'time_us_', 'gyroADC_0_']
+    assert all(np.array_equal(T[k], every[k]) and T[k].dtype == np.float64 for k in T)
+    # none kept: nothing, not an error; a header alone the same
+    assert csvread.read_csv(p, keep=lambda name: False) == {}
+    p.write_text(CSV.split('\n')[0] + '\n')
+    assert list(csvread.read_csv(p, keep=lambda name: name == 'time_us_')) == ['time_us_']
+
+
+def test_read_csv_hands_pyarrows_memory_back(tmp_path, monkeypatch):
+    # pyarrow's pool keeps what the table took after the table is gone: 0.3 GB of a 22 MB log's 0.8 GB, 1 GB of a
+    # 46 MB INAV log's 1.9 GB, for as long as the program runs. It is asked for it back once the columns are out
+    import pyarrow as pa
+
+    pool, held = pa.default_memory_pool(), []
+
+    class Pool:
+        def release_unused(self):
+            held.append(pool.bytes_allocated())
+            pool.release_unused()
+
+        def __getattr__(self, name):
+            return getattr(pool, name)
+
+    monkeypatch.setattr(pa, 'default_memory_pool', lambda: Pool())
+    p = tmp_path / 'btfl_001.01.csv'
+    p.write_text(CSV)
+    T = csvread.read_csv(p)
+    assert held == [0], 'asked once, the table already let go of'
+    assert np.array_equal(T['time_us_'], [100, 600]) and list(T['flightModeFlags_flags_']) == ['ANGLE_MODE'] * 2

@@ -5,6 +5,7 @@ Flight.T is what the dashboards read: setpoint, motors in percent, prefiltered g
 in whatever the firmware logged. Field names are Octave's ('gyroADC_0_'), so ported code reads the same.
 """
 import os
+import re
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -255,8 +256,19 @@ def ready(T, si, name='', lograte=None, is_ardupilot=False):
     return L
 
 
-def read_flight(csv_path, log_path):
-    """A section CSV from the decoder and the log it came from (its "H" lines are the header)."""
+# The decoder's columns no tool reads: navigation and position (INAV's nav, mc and fw fields), the accelerometer,
+# magnetometer and attitude, altitude, temperatures, the receiver's and the battery's housekeeping, the flags (text).
+# A fifth of a Betaflight flight's memory and half of an INAV one's: not read from the CSV. A column not named here
+# is read, so one a tool comes to read is there
+UNREAD = re.compile(r'^((nav|mc|fw)[A-Z]\w*|acc(ADC|Smooth|Vib)(_\d+_)?|(magADC|attitude|imuQuaternion|wind)_\d+_|'
+                    r'sens\d+Temp|(baro|IMU|esc)Temperature|baroAlt|BaroAlt_cm_|surfaceRaw|terrainA(GL|MSL)|vario|'
+                    r'AirSpeed|energyCumulative_mAh_|powerSupplyImpedance|sagCompensatedVBat|hwHealthStatus|'
+                    r'rx[A-Z]\w*|rssi|\w+_flags_)$')
+
+
+def read_flight(csv_path, log_path, every_column=False):
+    """A section CSV from the decoder and the log it came from (its "H" lines are the header). every_column: the
+    columns no tool reads too (UNREAD), as the decoder wrote them."""
     si = header.setup_info(log_path, header.section_of(csv_path))
-    T = header.apply_high_res(csvread.read_csv(csv_path), si)
+    T = header.apply_high_res(csvread.read_csv(csv_path, None if every_column else lambda n: not UNREAD.match(n)), si)
     return ready(T, si, name=os.path.basename(os.fspath(csv_path)))
